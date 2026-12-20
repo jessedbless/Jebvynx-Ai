@@ -1,0 +1,6 @@
+{
+  "name": "Jebvynx AI",
+  "description": "Autonomous AI social media brand strategist, content studio, and publishing assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

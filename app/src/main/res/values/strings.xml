@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Jebvynx AI</string>
+    <string name="tagline">Your brand doesn\'t sleep just because you do.</string>
+    <string name="value_prop">Tell us what you want to achieve. Your AI helper handles the work.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_content">Content</string>
+    <string name="nav_growth">Growth</string>
+    <string name="nav_brand">Brand</string>
+    <string name="nav_settings">Settings</string>
+    <string name="emergency_pause">Safe Pause</string>
+    <string name="resume_agent">Resume Agent</string>
+    <string name="run_cycle">Run Agent Cycle</string>
+</resources>

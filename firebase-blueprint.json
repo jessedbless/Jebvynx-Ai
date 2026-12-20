@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Multi-tenant user workspace metadata and usage counters",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["STARTER", "GROWTH", "PRO"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "aiCallsUsed": { "type": "integer" },
+        "imageCallsUsed": { "type": "integer" },
+        "monthlyAiLimit": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "planTier", "onboardingCompleted", "aiCallsUsed", "imageCallsUsed", "monthlyAiLimit", "createdAt", "updatedAt"]
+    },
+    "BrandProfile": {
+      "title": "BrandProfile",
+      "description": "AI-generated brand identity, target audience, pillars, and growth direction",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "brandName": { "type": "string" },
+        "businessSummary": { "type": "string" },
+        "niche": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "countryRegion": { "type": "string" },
+        "language": { "type": "string" },
+        "contentGoal": { "type": "string" },
+        "contentStyle": { "type": "string" },
+        "brandIdentity": { "type": "string" },
+        "contentDirection": { "type": "string" },
+        "communicationStyle": { "type": "string" },
+        "visualIdentity": { "type": "string" },
+        "zeroFollowerStrategy": { "type": "string" },
+        "contentPillars": { "type": "array" },
+        "boundaries": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "brandName", "businessSummary", "niche", "targetAudience", "countryRegion", "language", "contentGoal", "contentStyle", "contentPillars", "createdAt", "updatedAt"]
+    },
+    "AgentConfig": {
+      "title": "AgentConfig",
+      "description": "Autonomous agent state, operating mode, objective, and pause controls",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "agentName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "ATTENTION"] },
+        "operatingMode": { "type": "string", "enum": ["AUTOPILOT", "ASSISTED", "MANUAL"] },
+        "objective": { "type": "string" },
+        "requireSensitiveApproval": { "type": "boolean" },
+        "lastActivitySummary": { "type": "string" },
+        "nextActivitySummary": { "type": "string" },
+        "cycleCount": { "type": "integer" },
+        "lastCycleAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "agentName", "status", "operatingMode", "objective", "requireSensitiveApproval", "lastActivitySummary", "nextActivitySummary", "cycleCount", "createdAt", "updatedAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Generated social post, script, carousel, or graphic concept with quality checks",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "hook": { "type": "string" },
+        "platform": { "type": "string", "enum": ["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE"] },
+        "format": { "type": "string", "enum": ["POST", "REEL_SHORT", "CAROUSEL", "STORY", "PROMO", "EDUCATION"] },
+        "pillar": { "type": "string" },
+        "hashtags": { "type": "array" },
+        "visualPrompt": { "type": "string" },
+        "scriptOutline": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "NEEDS_APPROVAL", "READY", "PUBLISHED", "FAILED"] },
+        "qualityScore": { "type": "integer" },
+        "qualitySummary": { "type": "string" },
+        "sensitiveFlag": { "type": "boolean" },
+        "sensitiveReason": { "type": "string" },
+        "researchBasis": { "type": "string" },
+        "scheduledLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "caption", "platform", "format", "pillar", "hashtags", "status", "qualityScore", "sensitiveFlag", "createdAt", "updatedAt"]
+    },
+    "PlatformConnection": {
+      "title": "PlatformConnection",
+      "description": "Official OAuth integration boundary status for external social networks",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "platformKey": { "type": "string", "enum": ["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE"] },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "connectionStatus": { "type": "string", "enum": ["NOT_CONNECTED", "APPROVAL_REQUIRED", "OAUTH_PENDING"] },
+        "autoPublishEnabled": { "type": "boolean" },
+        "accountRequirement": { "type": "string" },
+        "approvalNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "platformKey", "displayName", "connectionStatus", "autoPublishEnabled", "accountRequirement", "approvalNote", "createdAt", "updatedAt"]
+    },
+    "ExecutionLog": {
+      "title": "ExecutionLog",
+      "description": "Traceable audit log of autonomous operating cycles and error recovery",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "stepName": { "type": "string" },
+        "status": { "type": "string", "enum": ["OK", "WARNING", "ERROR"] },
+        "detail": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "cycleNumber": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "stepName", "status", "detail", "durationMs", "cycleNumber", "createdAt"]
+    },
+    "MemoryNote": {
+      "title": "MemoryNote",
+      "description": "Long-term persistent agent memory entry for strategy, learnings, and preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["STRATEGY", "LEARNING", "PREFERENCE", "AVOID", "EXPERIMENT"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "outcome": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "content", "active", "createdAt", "updatedAt"]
+    },
+    "AgentNotification": {
+      "title": "AgentNotification",
+      "description": "Simple user-facing alerts for approvals, cycles, warnings, and limits",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "ACTION", "WARNING"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "severity", "read", "createdAt", "updatedAt"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Super-administrator platform provider and limit configuration",
+      "type": "object",
+      "properties": {
+        "activeTextProvider": { "type": "string" },
+        "activeImageProvider": { "type": "string" },
+        "activeResearchProvider": { "type": "string" },
+        "defaultMonthlyAiLimit": { "type": "integer" },
+        "maintenanceMessage": { "type": "string" },
+        "oauthReadyPlatforms": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activeTextProvider", "activeImageProvider", "activeResearchProvider", "defaultMonthlyAiLimit", "oauthReadyPlatforms", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Per-user workspace root document"
+    },
+    "/users/{userId}/brand/{brandDocId}": {
+      "schema": { "$ref": "#/entities/BrandProfile" },
+      "description": "Per-user brand identity and strategy profile (singleton doc 'profile')"
+    },
+    "/users/{userId}/agent/{agentDocId}": {
+      "schema": { "$ref": "#/entities/AgentConfig" },
+      "description": "Per-user autonomous agent state and operating mode (singleton doc 'config')"
+    },
+    "/users/{userId}/content/{contentId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Per-user generated content items, drafts, and review queue"
+    },
+    "/users/{userId}/platforms/{platformId}": {
+      "schema": { "$ref": "#/entities/PlatformConnection" },
+      "description": "Per-user external social platform OAuth integration status records"
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/ExecutionLog" },
+      "description": "Per-user autonomous cycle execution logs"
+    },
+    "/users/{userId}/memory/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryNote" },
+      "description": "Per-user long-term persistent agent memory entries"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AgentNotification" },
+      "description": "Per-user alerts and status notifications"
+    },
+    "/systemConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Global platform configuration editable only by super-admin"
+    }
+  }
+}

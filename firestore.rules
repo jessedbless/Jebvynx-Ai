@@ -1,0 +1,384 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'jessedbless@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isPastOrNowTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidWorkspaceProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.planTier in ['STARTER', 'GROWTH', 'PRO'] &&
+             data.onboardingCompleted is bool &&
+             data.aiCallsUsed is int && data.aiCallsUsed >= 0 && data.aiCallsUsed <= 1000000 &&
+             data.imageCallsUsed is int && data.imageCallsUsed >= 0 && data.imageCallsUsed <= 1000000 &&
+             data.monthlyAiLimit is int && data.monthlyAiLimit >= 1 && data.monthlyAiLimit <= 1000000 &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidBrandProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100 &&
+             data.businessSummary is string && data.businessSummary.size() <= 1200 &&
+             data.niche is string && data.niche.size() <= 150 &&
+             data.targetAudience is string && data.targetAudience.size() <= 600 &&
+             data.countryRegion is string && data.countryRegion.size() <= 120 &&
+             data.language is string && data.language.size() <= 80 &&
+             data.contentGoal is string && data.contentGoal.size() <= 160 &&
+             data.contentStyle is string && data.contentStyle.size() <= 200 &&
+             isOptionalString(data, 'brandIdentity', 1000) &&
+             isOptionalString(data, 'contentDirection', 1000) &&
+             isOptionalString(data, 'communicationStyle', 800) &&
+             isOptionalString(data, 'visualIdentity', 800) &&
+             isOptionalString(data, 'zeroFollowerStrategy', 1800) &&
+             isOptionalString(data, 'boundaries', 800) &&
+             data.contentPillars is list && data.contentPillars.size() <= 8 &&
+             (data.contentPillars.size() == 0 || data.contentPillars[0] is string) &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidAgentConfig(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 60 &&
+             data.status in ['ACTIVE', 'PAUSED', 'ATTENTION'] &&
+             data.operatingMode in ['AUTOPILOT', 'ASSISTED', 'MANUAL'] &&
+             data.objective is string && data.objective.size() <= 300 &&
+             data.requireSensitiveApproval is bool &&
+             data.lastActivitySummary is string && data.lastActivitySummary.size() <= 400 &&
+             data.nextActivitySummary is string && data.nextActivitySummary.size() <= 400 &&
+             data.cycleCount is int && data.cycleCount >= 0 && data.cycleCount <= 1000000 &&
+             (!('lastCycleAt' in data) || isPastOrNowTimestamp(data.lastCycleAt)) &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidContentItem(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.caption is string && data.caption.size() <= 3500 &&
+             isOptionalString(data, 'hook', 400) &&
+             data.platform in ['INSTAGRAM', 'FACEBOOK', 'TIKTOK', 'YOUTUBE'] &&
+             data.format in ['POST', 'REEL_SHORT', 'CAROUSEL', 'STORY', 'PROMO', 'EDUCATION'] &&
+             data.pillar is string && data.pillar.size() <= 120 &&
+             data.hashtags is list && data.hashtags.size() <= 15 &&
+             (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+             isOptionalString(data, 'visualPrompt', 1200) &&
+             isOptionalString(data, 'scriptOutline', 2500) &&
+             data.status in ['DRAFT', 'NEEDS_APPROVAL', 'READY', 'PUBLISHED', 'FAILED'] &&
+             data.qualityScore is int && data.qualityScore >= 0 && data.qualityScore <= 100 &&
+             isOptionalString(data, 'qualitySummary', 800) &&
+             data.sensitiveFlag is bool &&
+             isOptionalString(data, 'sensitiveReason', 500) &&
+             isOptionalString(data, 'researchBasis', 800) &&
+             isOptionalString(data, 'scheduledLabel', 120) &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidPlatformConnection(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.platformKey in ['INSTAGRAM', 'FACEBOOK', 'TIKTOK', 'YOUTUBE'] &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             isOptionalString(data, 'handle', 100) &&
+             data.connectionStatus in ['NOT_CONNECTED', 'APPROVAL_REQUIRED', 'OAUTH_PENDING'] &&
+             data.autoPublishEnabled is bool &&
+             data.accountRequirement is string && data.accountRequirement.size() <= 300 &&
+             data.approvalNote is string && data.approvalNote.size() <= 500 &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidExecutionLog(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.stepName is string && data.stepName.size() >= 1 && data.stepName.size() <= 100 &&
+             data.status in ['OK', 'WARNING', 'ERROR'] &&
+             data.detail is string && data.detail.size() <= 1000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 600000 &&
+             data.cycleNumber is int && data.cycleNumber >= 0 && data.cycleNumber <= 1000000 &&
+             isPastOrNowTimestamp(data.createdAt);
+    }
+
+    function isValidMemoryNote(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.category in ['STRATEGY', 'LEARNING', 'PREFERENCE', 'AVOID', 'EXPERIMENT'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 1200 &&
+             isOptionalString(data, 'outcome', 600) &&
+             data.active is bool &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+             data.severity in ['INFO', 'ACTION', 'WARNING'] &&
+             data.read is bool &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    function isValidSystemConfig(data) {
+      return data.activeTextProvider is string && data.activeTextProvider.size() >= 1 && data.activeTextProvider.size() <= 100 &&
+             data.activeImageProvider is string && data.activeImageProvider.size() >= 1 && data.activeImageProvider.size() <= 100 &&
+             data.activeResearchProvider is string && data.activeResearchProvider.size() >= 1 && data.activeResearchProvider.size() <= 100 &&
+             data.defaultMonthlyAiLimit is int && data.defaultMonthlyAiLimit >= 10 && data.defaultMonthlyAiLimit <= 100000 &&
+             isOptionalString(data, 'maintenanceMessage', 400) &&
+             data.oauthReadyPlatforms is list && data.oauthReadyPlatforms.size() <= 10 &&
+             (data.oauthReadyPlatforms.size() == 0 || data.oauthReadyPlatforms[0] is string) &&
+             isPastOrNowTimestamp(data.createdAt) &&
+             isPastOrNowTimestamp(data.updatedAt);
+    }
+
+    // --- MULTI-TENANT USER WORKSPACE ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == userId &&
+                       incoming().planTier == 'STARTER' &&
+                       incoming().aiCallsUsed == 0 &&
+                       incoming().imageCallsUsed == 0 &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'planTier', 'onboardingCompleted', 'aiCallsUsed', 'imageCallsUsed', 'monthlyAiLimit', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'planTier', 'onboardingCompleted', 'aiCallsUsed', 'imageCallsUsed', 'monthlyAiLimit', 'createdAt', 'updatedAt']) &&
+                       isValidWorkspaceProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidWorkspaceProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().planTier == existing().planTier &&
+                           incoming().monthlyAiLimit == existing().monthlyAiLimit &&
+                           incoming().aiCallsUsed >= existing().aiCallsUsed &&
+                           incoming().imageCallsUsed >= existing().imageCallsUsed &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'onboardingCompleted', 'aiCallsUsed', 'imageCallsUsed', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+
+      // Brand profile singleton
+      match /brand/{brandDocId} {
+        allow get: if isValidId(brandDocId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(brandDocId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'brandName', 'businessSummary', 'niche', 'targetAudience', 'countryRegion', 'language', 'contentGoal', 'contentStyle', 'contentPillars', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'brandName', 'businessSummary', 'niche', 'targetAudience', 'countryRegion', 'language', 'contentGoal', 'contentStyle', 'brandIdentity', 'contentDirection', 'communicationStyle', 'visualIdentity', 'zeroFollowerStrategy', 'contentPillars', 'boundaries', 'createdAt', 'updatedAt']) &&
+                         isValidBrandProfile(incoming());
+
+        allow update: if isValidId(brandDocId) &&
+                         isValidBrandProfile(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'businessSummary', 'niche', 'targetAudience', 'countryRegion', 'language', 'contentGoal', 'contentStyle', 'brandIdentity', 'contentDirection', 'communicationStyle', 'visualIdentity', 'zeroFollowerStrategy', 'contentPillars', 'boundaries', 'updatedAt']);
+
+        allow delete: if isValidId(brandDocId) && isOwner(userId);
+      }
+
+      // Agent config singleton
+      match /agent/{agentDocId} {
+        allow get: if isValidId(agentDocId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(agentDocId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'agentName', 'status', 'operatingMode', 'objective', 'requireSensitiveApproval', 'lastActivitySummary', 'nextActivitySummary', 'cycleCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'agentName', 'status', 'operatingMode', 'objective', 'requireSensitiveApproval', 'lastActivitySummary', 'nextActivitySummary', 'cycleCount', 'lastCycleAt', 'createdAt', 'updatedAt']) &&
+                         isValidAgentConfig(incoming());
+
+        allow update: if isValidId(agentDocId) &&
+                         isValidAgentConfig(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['agentName', 'status', 'operatingMode', 'objective', 'requireSensitiveApproval', 'lastActivitySummary', 'nextActivitySummary', 'cycleCount', 'lastCycleAt', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isValidId(agentDocId) && isOwner(userId);
+      }
+
+      // Content queue items
+      match /content/{contentId} {
+        allow get: if isValidId(contentId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(contentId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'caption', 'platform', 'format', 'pillar', 'hashtags', 'status', 'qualityScore', 'sensitiveFlag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'caption', 'hook', 'platform', 'format', 'pillar', 'hashtags', 'visualPrompt', 'scriptOutline', 'status', 'qualityScore', 'qualitySummary', 'sensitiveFlag', 'sensitiveReason', 'researchBasis', 'scheduledLabel', 'createdAt', 'updatedAt']) &&
+                         isValidContentItem(incoming());
+
+        allow update: if isValidId(contentId) &&
+                         isValidContentItem(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'PUBLISHED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'hook', 'platform', 'format', 'pillar', 'hashtags', 'visualPrompt', 'scriptOutline', 'status', 'qualityScore', 'qualitySummary', 'sensitiveFlag', 'sensitiveReason', 'researchBasis', 'scheduledLabel', 'updatedAt']);
+
+        allow delete: if isValidId(contentId) && isOwner(userId);
+      }
+
+      // Social platform integration boundary records
+      match /platforms/{platformId} {
+        allow get: if isValidId(platformId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(platformId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'platformKey', 'displayName', 'connectionStatus', 'autoPublishEnabled', 'accountRequirement', 'approvalNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'platformKey', 'displayName', 'handle', 'connectionStatus', 'autoPublishEnabled', 'accountRequirement', 'approvalNote', 'createdAt', 'updatedAt']) &&
+                         isValidPlatformConnection(incoming());
+
+        allow update: if isValidId(platformId) &&
+                         isValidPlatformConnection(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().platformKey == existing().platformKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'autoPublishEnabled', 'connectionStatus', 'updatedAt']);
+
+        allow delete: if isValidId(platformId) && isOwner(userId);
+      }
+
+      // Autonomous cycle execution logs (append-only)
+      match /logs/{logId} {
+        allow get: if isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'stepName', 'status', 'detail', 'durationMs', 'cycleNumber', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'stepName', 'status', 'detail', 'durationMs', 'cycleNumber', 'createdAt']) &&
+                         isValidExecutionLog(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(logId) && isOwner(userId);
+      }
+
+      // Long-term persistent memory
+      match /memory/{memoryId} {
+        allow get: if isValidId(memoryId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(memoryId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'category', 'title', 'content', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'title', 'content', 'outcome', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidMemoryNote(incoming());
+
+        allow update: if isValidId(memoryId) &&
+                         isValidMemoryNote(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'content', 'outcome', 'active', 'updatedAt']);
+
+        allow delete: if isValidId(memoryId) && isOwner(userId);
+      }
+
+      // User notifications
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(notificationId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'message', 'severity', 'read', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'message', 'severity', 'read', 'createdAt', 'updatedAt']) &&
+                         isValidNotification(incoming());
+
+        allow update: if isValidId(notificationId) &&
+                         isValidNotification(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isValidId(notificationId) && isOwner(userId);
+      }
+    }
+
+    // --- SUPER-ADMIN GLOBAL CONFIGURATION ---
+    match /systemConfig/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(configId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['activeTextProvider', 'activeImageProvider', 'activeResearchProvider', 'defaultMonthlyAiLimit', 'oauthReadyPlatforms', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['activeTextProvider', 'activeImageProvider', 'activeResearchProvider', 'defaultMonthlyAiLimit', 'maintenanceMessage', 'oauthReadyPlatforms', 'createdAt', 'updatedAt']) &&
+                       isValidSystemConfig(incoming());
+
+      allow update: if isValidId(configId) &&
+                       isAdmin() &&
+                       isValidSystemConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['activeTextProvider', 'activeImageProvider', 'activeResearchProvider', 'defaultMonthlyAiLimit', 'maintenanceMessage', 'oauthReadyPlatforms', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
